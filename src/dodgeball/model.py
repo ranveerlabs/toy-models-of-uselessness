@@ -1,39 +1,51 @@
+import math
 import torch
+import random
 
-iterations = 250
-w1=torch.randn(2,4, device='cuda')
-w2=torch.randn(4,1, device='cuda')
-x=torch.tensor([
-    [1.0,2.0],
-    [2.0,3.0],
-    [3.0,3.0],
-    [2.0,6.0]
-],device='cuda')
-trg = torch.tensor([
-    [3],
-    [5],
-    [7],
-    [9]
-],device='cuda')
-rateL= 0.0023
-for iteration in range(iterations):
-    z=x@w1
-    h=z*(z>0)
-    y=h@w2
-    assert y.shape == trg.shape
-    res=y-trg
-    gradY=2*res/res.numel()
-    gradW2=h.T@gradY
-    gradH=gradY@w2.T
-    gradZ=gradH*(z>0)
-    gradW1=x.T@gradZ
-    w1=w1-rateL*gradW1
-    w2=w2-rateL*gradW2
-    loss=(res**2).mean()
-    if iteration % 25 == 0:
-        print('iteration =',iteration,', loss =', loss)
-test=torch.tensor([[2.0,3.0]], device='cuda')
-tz=test@w1
-th=tz*(tz>0)
-pr=th@w2
-print(pr)
+torch.set_default_device('cpu')
+
+net=torch.nn.Sequential(
+        torch.nn.Linear(6,8),
+        torch.nn.ReLU(),       
+        torch.nn.Linear(8,2)
+    )
+
+optimizer=torch.optim.Adam(net.parameters(), lr=0.001)
+
+def train(flatstate, target):
+        
+        optimizer.zero_grad()
+        prediction=net(torch.tensor(flatstate, dtype=torch.float32))
+        loss=torch.nn.functional.mse_loss(prediction,torch.tensor(target, dtype=torch.float32))
+        loss.backward()
+        optimizer.step()
+
+def save():
+    torch.save(net.state_dict(), 'weights.pt')
+
+def load():
+     net.load_state_dict(torch.load('weights.pt'))
+
+def provide(flatstate):
+     move=net(torch.tensor(flatstate, dtype=torch.float32))
+     return move.tolist()
+
+def teacher(state,frame):
+    choice=[]
+    map={
+            99.8543:-500,
+            -107.3442:500,
+        }
+    if frame<=50:
+        return [random.randint(-50,50),random.randint(-350,-200)]
+    else:
+        closest = min(range(len(state)), key=lambda i: math.hypot(*state[i]))
+        for coordinate in state[closest]:
+            for key in map:
+                if 0 <coordinate <=key or key < coordinate <=0:
+                    choice.append(map[key])
+                    break
+            else:
+                choice.append(0)
+        return choice
+    

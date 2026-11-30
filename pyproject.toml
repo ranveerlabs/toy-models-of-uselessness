@@ -1,15 +1,16 @@
 [project]
 name = 'dodgeball'
-version = "0.1.0"
-description = "Add your description here"
+version = "0.0.1"
+description = 'worst thing ive ever built'
 readme = "README.md"
 requires-python = ">=3.9"
 dependencies = [
     "pygame>=2.6.1",
+    "torch>=2.8.0",
 ]
 
 [project.scripts]
-neural-dodgeball = 'dodgeball:start'
+dodgeball = 'dodgeball:start'
 
 [build-system]
 requires = ["uv_build>=0.13.9,<0.14.0"]
