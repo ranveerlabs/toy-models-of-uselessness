@@ -32,9 +32,10 @@ def start():
             state=game.observe()
             frame=game.score
                   
-            #action=model.provide(modelstate(state))
+            psuedoAction=model.provide(modelstate(state))
             action=model.teacher(state,frame)
-            game.advance(action)
+            game.advance(psuedoAction)
+            print('teacher move=',action, 'model move=', psuedoAction)
 
             flatstate=modelstate(state)
             target=model.teacher(state,frame)
